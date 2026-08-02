@@ -1,0 +1,8 @@
+# Same-origin proxy for Discogs cover art.
+# i.discogs.com sends no Access-Control-Allow-Origin header, so its images
+# cannot be uploaded into a WebGL texture cross-origin. Proxying them through
+# our own origin sidesteps CORS entirely.
+/discogs-img/*  https://i.discogs.com/:splat  200
+
+# SPA fallback
+/*              /index.html                   200

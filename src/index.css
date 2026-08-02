@@ -1,0 +1,587 @@
+@import 'tailwindcss';
+
+/* ── tokens ──────────────────────────────────────────────────────────────── */
+:root {
+  --paper: #f4f1eb;
+  --ink: #2a2a28;
+  --ink-60: rgba(42, 42, 40, 0.6);
+  --ink-35: rgba(42, 42, 40, 0.35);
+  --ink-12: rgba(42, 42, 40, 0.12);
+
+  --panel-line: rgba(255, 255, 255, 0.12);
+  --on-dark: #f6f4f1;
+  --on-dark-60: rgba(246, 244, 241, 0.6);
+  --on-dark-38: rgba(246, 244, 241, 0.38);
+
+  --sans: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  color-scheme: light;
+}
+
+/* ── shell ───────────────────────────────────────────────────────────────── */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  touch-action: none;
+  cursor: grab;
+}
+
+body.is-pointing {
+  cursor: pointer;
+}
+body.is-dragging,
+body.is-dragging.is-pointing {
+  cursor: grabbing;
+}
+body.detail-open {
+  cursor: default;
+}
+
+#root {
+  height: 100%;
+}
+
+.gallery {
+  position: fixed;
+  inset: 0;
+}
+
+.gallery canvas {
+  display: block;
+  outline: none;
+}
+
+/* ── preloader ───────────────────────────────────────────────────────────── */
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: var(--paper);
+  transition:
+    opacity 0.6s var(--ease),
+    visibility 0.6s;
+}
+
+.preloader.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.preloader__mark {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.38em;
+  color: var(--ink);
+}
+
+.preloader__track {
+  width: 200px;
+  height: 2px;
+  background: var(--ink-12);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.preloader__fill {
+  height: 100%;
+  width: 0;
+  background: var(--ink);
+  transition: width 0.35s var(--ease);
+}
+
+.preloader__percent {
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: var(--ink-35);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── page chrome ─────────────────────────────────────────────────────────── */
+.chrome {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26px 32px;
+  pointer-events: none;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-60);
+  transition: opacity 0.45s var(--ease);
+}
+
+.chrome--top {
+  top: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+}
+
+.chrome__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.chrome--bottom {
+  bottom: 0;
+  justify-content: center;
+}
+
+.chrome__mark {
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  color: var(--ink);
+}
+
+.chrome__hint {
+  font-size: 10px;
+  color: var(--ink-35);
+}
+
+body.detail-open .chrome {
+  opacity: 0;
+}
+/* The bar is inside the click-through chrome, so it has to opt back in — and
+   opt back out again while the detail view is fading, or invisible chips would
+   still swallow clicks meant for the sleeve. */
+body.detail-open .chrome--top {
+  pointer-events: none;
+}
+
+/* ── filter bar ──────────────────────────────────────────────────────────── */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  pointer-events: auto;
+}
+
+.filters__group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.filters__label {
+  font-size: 10px;
+  color: var(--ink-35);
+  margin-right: 2px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 72%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--ink-60);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 0.25s var(--ease),
+    border-color 0.25s var(--ease),
+    background 0.25s var(--ease);
+}
+
+.chip--plain {
+  padding: 7px 11px;
+}
+
+.chip:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: var(--ink-35);
+}
+
+.chip[aria-pressed='true'] {
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.chip:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.chip__count {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  opacity: 0.55;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── detail view ─────────────────────────────────────────────────────────── */
+/* The sleeve itself is rendered in WebGL; everything here is the text side. */
+.detail {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.detail.is-open {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.detail__backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.detail__close {
+  position: absolute;
+  top: 28px;
+  right: 32px;
+  z-index: 3;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--panel-line);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(8px);
+  color: var(--on-dark);
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    opacity 0.4s var(--ease) 0.25s,
+    transform 0.4s var(--ease) 0.25s,
+    background 0.2s ease;
+}
+
+.detail__close:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.detail.is-open .detail__close {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.detail__panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  width: min(46vw, 560px);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 96px 56px 72px 24px;
+  color: var(--on-dark);
+  opacity: 0;
+  transform: translateX(28px);
+  transition:
+    opacity 0.55s var(--ease) 0.2s,
+    transform 0.7s var(--ease) 0.2s;
+}
+
+.detail.is-open .detail__panel {
+  opacity: 1;
+  transform: none;
+}
+
+.detail__scroll {
+  max-height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(246, 244, 241, 0.18) transparent;
+  padding-right: 14px;
+}
+
+.detail__artist {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--on-dark-60);
+}
+
+.detail__title {
+  margin: 0 0 28px;
+  font-size: clamp(28px, 3.4vw, 46px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.06;
+}
+
+.detail__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+  margin: 0 0 26px;
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--panel-line);
+}
+
+.detail__fact dt {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--on-dark-38);
+  margin-bottom: 4px;
+}
+
+.detail__fact dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.detail__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 30px;
+  padding: 0;
+  list-style: none;
+}
+
+.detail__tags li {
+  padding: 5px 11px;
+  border: 1px solid var(--panel-line);
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--on-dark-60);
+}
+
+.detail__tracks-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--on-dark-38);
+  margin-bottom: 14px;
+}
+
+.detail__tracklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail__tracklist li {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  gap: 12px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 14px;
+}
+
+.detail__tracklist li.is-sub {
+  padding-left: 16px;
+  color: var(--on-dark-60);
+}
+
+.detail__pos {
+  color: var(--on-dark-38);
+  font-size: 12px;
+}
+
+.detail__track-title {
+  min-width: 0;
+}
+
+.detail__dur {
+  color: var(--on-dark-60);
+  font-size: 13px;
+}
+
+.detail__empty,
+.detail__footnote {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--on-dark-38);
+}
+
+.detail__skeleton {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail__skeleton li {
+  height: 13px;
+  margin-bottom: 14px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.09);
+  animation: pulse 1.3s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+.detail__link {
+  display: inline-block;
+  margin-top: 28px;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--on-dark-60);
+  text-decoration: none;
+  border-bottom: 1px solid var(--panel-line);
+  padding-bottom: 3px;
+  transition: color 0.2s ease;
+}
+
+.detail__link:hover {
+  color: var(--on-dark);
+}
+
+/* ── error / empty states ────────────────────────────────────────────────── */
+.state {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px;
+  text-align: center;
+}
+
+.state h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.state p {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--ink-60);
+  font-size: 15px;
+}
+
+.state__button {
+  margin-top: 8px;
+  padding: 10px 22px;
+  border: 1px solid var(--ink-12);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.state__button:hover {
+  background: rgba(42, 42, 40, 0.06);
+}
+
+/* ── stacked layout ──────────────────────────────────────────────────────── */
+/* Matches DETAIL.stackBreakpoint in src/config.js, where the WebGL side
+   moves the sleeve from left-of-centre to top-of-screen. */
+@media (max-width: 900px) {
+  .chrome {
+    padding: 18px 20px;
+  }
+
+  /* Chips wrap to two lines on a phone and would eat the top of the wall;
+     scroll them sideways in one row instead. */
+  .filters {
+    gap: 12px;
+  }
+  .filters__group {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* Round caps get clipped flat by the scroll container without this. */
+    padding: 1px;
+  }
+  .filters__group::-webkit-scrollbar {
+    display: none;
+  }
+  .chip {
+    flex: 0 0 auto;
+  }
+
+  .detail__panel {
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    height: 52%;
+    align-items: flex-start;
+    padding: 24px 22px 28px;
+    background: linear-gradient(
+      to top,
+      rgba(11, 10, 12, 0.92) 55%,
+      rgba(11, 10, 12, 0) 100%
+    );
+    transform: translateY(24px);
+  }
+
+  .detail__close {
+    top: 18px;
+    right: 18px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .detail__facts {
+    gap: 14px 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
